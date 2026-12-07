@@ -17,8 +17,8 @@ Bundle will automatically hook into [Doctrine ORM Bundle](https://github.com/doc
 - Nelmio API Doc integration — parameters, request bodies, enum cases, formats, and PHPDoc descriptions are described automatically
 - Configurable request bags (query, body, headers, cookies, attributes, files) via `#[Bag]`
 - Configurable custom `#[Action]`s for fields, entities and more. Set custom responses via an easy to handle event.
-- Tell an explicit `null` apart from "not found" on entity fields: `#[WhenVisited(..., virtual: 'id', statusCode: 404)]`,
-  `$dto->getRaw()`, and `#[Action]` closures that receive the sent values
+- Tell an explicit `null` apart from "not found" on entity fields: `$dto->getRaw()` keeps the sent find values,
+  `#[Action]` closures receive them, and `#[WhenVisited(..., virtual: 'id')]` validates only when a find field was sent
 - Event hooks for resolved / invalid / action scenarios — return custom responses from listeners
 - Symfony profiler panel with per-request DTO resolution timings
 - Cached metadata via opcache-backed PHP files — near-zero reflection cost after warm-up

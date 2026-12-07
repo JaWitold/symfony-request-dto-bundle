@@ -30,7 +30,7 @@ Added new attributes to support the new composition based syntax.
   strings are rejected at metadata warm-up. Non-breaking: opt-in per property.
 
 * Added `AbstractDto::getRaw()` (coerced find values that were sent, kept before the entity loads),
-  `virtual` and `statusCode` options on `#[WhenVisited]` and `InvalidEvent::getStatusCode()`.
+  and a `virtual` option on `#[WhenVisited]` (validate only when that find field was sent).
   Action `when` closures now also receive `$raw` (same as `getRaw()`) as a second argument.
   Non-breaking: opt-in.
 

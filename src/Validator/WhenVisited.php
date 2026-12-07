@@ -9,9 +9,7 @@ use Symfony\Component\Validator\Constraint;
 /**
  * Runs the wrapped constraints only when the property was present in the request.
  *
- * With `virtual` set (find properties), runs them only when that virtual field was sent with a non-null value,
- * so an explicit `null` (unassign) passes while a value that loaded nothing can be rejected.
- * With `statusCode` set, violations carry `['statusCode' => int]` as their cause.
+ * With `virtual` set (find properties), runs them only when that virtual field was present in the request.
  */
 #[\Attribute(\Attribute::TARGET_PROPERTY)]
 class WhenVisited extends Constraint
@@ -23,8 +21,7 @@ class WhenVisited extends Constraint
     public function __construct(
         public readonly array|Constraint $constraint,
         array|null $groups = null,
-        public readonly string|null $virtual = null,
-        public readonly int|null $statusCode = null
+        public readonly string|null $virtual = null
     ) {
         parent::__construct(groups: $groups);
     }

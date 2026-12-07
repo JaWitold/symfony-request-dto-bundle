@@ -8,14 +8,13 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use DualMedia\DtoRequestBundle\Dto\AbstractDto;
 use DualMedia\DtoRequestBundle\Dto\Event\ActionEvent;
-use DualMedia\DtoRequestBundle\Dto\Event\InvalidEvent;
 use DualMedia\DtoRequestBundle\Dto\Event\ResolvedEvent;
 use DualMedia\DtoRequestBundle\Resolve\DtoResolver;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\Action\NotFoundActionDto;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\NullableFindDto;
+use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\VirtualVisitedFindDto;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Entity\SimpleEntity;
 use DualMedia\DtoRequestBundle\Tests\PHPUnit\KernelTestCase;
-use DualMedia\DtoRequestBundle\Validator\WhenVisited;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -70,7 +69,7 @@ class RawFindCriteriaTest extends KernelTestCase
         static::assertSame(['id' => null], $dto->getRaw('entity'));
     }
 
-    public function testSentMissingIdIsInvalidWithStatusCode(): void
+    public function testSentMissingIdIsInvalid(): void
     {
         $dto = $this->resolver->resolve(NullableFindDto::class, new Request(request: ['inputId' => '999']));
 
@@ -81,9 +80,7 @@ class RawFindCriteriaTest extends KernelTestCase
         $violations = $dto->getConstraintViolationList();
         static::assertCount(1, $violations);
         static::assertSame('inputId', $violations[0]->getPropertyPath());
-        static::assertSame(['statusCode' => 404], $violations[0]->getCause());
-        static::assertInstanceOf(WhenVisited::class, $violations[0]->getConstraint());
-        static::assertSame(404, new InvalidEvent([$dto], new Request(), HttpKernelInterface::MAIN_REQUEST)->getStatusCode());
+        static::assertSame('Entity not found.', $violations[0]->getMessage());
     }
 
     public function testSentExistingIdLoadsEntity(): void
@@ -102,6 +99,16 @@ class RawFindCriteriaTest extends KernelTestCase
 
         static::assertTrue($dto->isValid());
         static::assertSame([], $dto->getRaw('entity'));
+    }
+
+    public function testWhenVisitedVirtualValidatesOnlyWhenVirtualFieldSent(): void
+    {
+        static::assertTrue($this->resolver->resolve(VirtualVisitedFindDto::class, new Request())->isValid());
+
+        $dto = $this->resolver->resolve(VirtualVisitedFindDto::class, new Request(request: ['inputId' => null]));
+
+        static::assertCount(1, $dto->getConstraintViolationList());
+        static::assertSame('inputId', $dto->getConstraintViolationList()[0]->getPropertyPath());
     }
 
     public function testNotFoundClosureActionFiresOnlyForUnknownId(): void
