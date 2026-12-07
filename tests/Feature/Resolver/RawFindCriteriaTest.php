@@ -11,7 +11,11 @@ use DualMedia\DtoRequestBundle\Dto\Event\ActionEvent;
 use DualMedia\DtoRequestBundle\Dto\Event\ResolvedEvent;
 use DualMedia\DtoRequestBundle\Resolve\DtoResolver;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\Action\NotFoundActionDto;
+use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\FindByNameDto;
+use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\FindOneByNameDto;
+use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\LiteralAndInputFindDto;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\NullableFindDto;
+use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\TwoFieldFindDto;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\VirtualVisitedFindDto;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Entity\SimpleEntity;
 use DualMedia\DtoRequestBundle\Tests\PHPUnit\KernelTestCase;
@@ -66,7 +70,7 @@ class RawFindCriteriaTest extends KernelTestCase
 
         static::assertTrue($dto->isValid());
         static::assertNull($dto->entity);
-        static::assertSame(['id' => null], $dto->getRaw('entity'));
+        static::assertSame(['id' => null], $dto->getRawCriteria('entity'));
     }
 
     public function testSentMissingIdIsInvalid(): void
@@ -75,7 +79,7 @@ class RawFindCriteriaTest extends KernelTestCase
 
         static::assertFalse($dto->isValid());
         static::assertNull($dto->entity);
-        static::assertSame(['id' => '999'], $dto->getRaw('entity'));
+        static::assertSame(['id' => '999'], $dto->getRawCriteria('entity'));
 
         $violations = $dto->getConstraintViolationList();
         static::assertCount(1, $violations);
@@ -98,7 +102,63 @@ class RawFindCriteriaTest extends KernelTestCase
         $dto = $this->resolver->resolve(NullableFindDto::class, new Request());
 
         static::assertTrue($dto->isValid());
-        static::assertSame([], $dto->getRaw('entity'));
+        static::assertSame([], $dto->getRawCriteria('entity'));
+    }
+
+    public function testOnlyNullSentSkipsLookupInsteadOfMatchingNullColumn(): void
+    {
+        $this->createEntity(); // name is NULL in the database
+
+        $dto = $this->resolver->resolve(FindOneByNameDto::class, new Request(request: ['inputName' => null]));
+
+        static::assertNull($dto->entity);
+        static::assertSame(['name' => null], $dto->getRawCriteria('entity'));
+    }
+
+    public function testNullNextToAValueStaysACriterion(): void
+    {
+        $entity = $this->createEntity(); // name is NULL in the database
+
+        $dto = $this->resolver->resolve(TwoFieldFindDto::class, new Request(request: [
+            'inputId' => (string)$entity->getId(),
+            'inputName' => null,
+        ]));
+
+        static::assertSame($entity->getId(), $dto->entity?->getId());
+        static::assertSame(['id' => (string)$entity->getId(), 'name' => null], $dto->getRawCriteria('entity'));
+    }
+
+    public function testNullNextToAFixedCriterionStaysACriterion(): void
+    {
+        $entity = $this->createEntity(); // first row: id 1, name is NULL
+
+        $dto = $this->resolver->resolve(LiteralAndInputFindDto::class, new Request(request: ['inputName' => null]));
+
+        static::assertSame($entity->getId(), $dto->entity?->getId());
+    }
+
+    public function testFindByKeepsNullAsFilter(): void
+    {
+        $unnamed = $this->createEntity(); // name is NULL in the database
+        $this->em->persist(new SimpleEntity()->setName('named'));
+        $this->em->flush();
+
+        $dto = $this->resolver->resolve(FindByNameDto::class, new Request(request: ['inputName' => null]));
+
+        static::assertCount(1, $dto->entities);
+        static::assertSame($unnamed->getId(), $dto->entities[0]->getId());
+    }
+
+    public function testRawCriteriaStayEmptyWhenLookupDidNotRun(): void
+    {
+        $entity = $this->createEntity();
+
+        $dto = $this->resolver->resolve(TwoFieldFindDto::class, new Request(request: [
+            'inputId' => (string)$entity->getId(),
+        ]));
+
+        static::assertNull($dto->entity);
+        static::assertSame([], $dto->getRawCriteria('entity'));
     }
 
     public function testWhenVisitedVirtualValidatesOnlyWhenVirtualFieldSent(): void

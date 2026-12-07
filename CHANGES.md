@@ -1,5 +1,16 @@
 # Breaking changes
 
+## 4.1 -> 4.2
+
+* **Behaviour change:** a `#[FindOneBy]` property with at least one sent find value, whose criteria are all
+  `null`, no longer queries the database through the default loader (they used to become `IS NULL` criteria
+  and could load an unrelated row); the property stays `null`. Unchanged: a `null` next to a non-null
+  criterion, `#[FindBy]`, and `#[WithObjectProvider]` loaders.
+
+* Added `AbstractDto::getRawCriteria()` (coerced find values that were sent, kept before the entity loads)
+  and a `virtual` option on `#[WhenVisited]` (validate only when that find field was sent).
+  An `#[Action]` `when` callable with a required second parameter receives those values in it.
+
 ## 3.x -> 4.0
 
 Complete bundle rewrite.
@@ -28,11 +39,6 @@ Added new attributes to support the new composition based syntax.
   independently of `#[Format]` (and applies to plain ISO dates too). Accepts a `Time`
   enum case (`StartOfDay`, `Midday`, `EndOfDay`) or any valid `H:i:s` string; invalid
   strings are rejected at metadata warm-up. Non-breaking: opt-in per property.
-
-* Added `AbstractDto::getRaw()` (coerced find values that were sent, kept before the entity loads),
-  and a `virtual` option on `#[WhenVisited]` (validate only when that find field was sent).
-  Action `when` closures now also receive `$raw` (same as `getRaw()`) as a second argument.
-  Non-breaking: opt-in.
 
 ## 2.x -> 3.0
 

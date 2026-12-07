@@ -90,10 +90,11 @@ class AbstractDto implements DtoInterface
      * Coerced values of the virtual fields sent for a find property, before the entity was loaded.
      *
      * Lets `null` sent on purpose be told apart from a value that loaded nothing.
+     * Empty when a find input was missing or failed validation.
      *
      * @return array<string, mixed>
      */
-    public function getRaw(
+    public function getRawCriteria(
         string $property
     ): array {
         return $this->_raw[$property] ?? [];
@@ -104,7 +105,7 @@ class AbstractDto implements DtoInterface
      *
      * @param array<string, mixed> $raw
      */
-    public function setRaw(
+    public function setRawCriteria(
         string $property,
         array $raw
     ): void {
