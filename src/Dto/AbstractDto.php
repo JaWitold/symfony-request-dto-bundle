@@ -87,6 +87,16 @@ class AbstractDto implements DtoInterface
     }
 
     /**
+     * Coerced value of one sent find field (by `#[Field]` target) before the entity was loaded, `null` if not kept.
+     */
+    public function getRawVirtual(
+        string $property,
+        string $virtual
+    ): mixed {
+        return $this->_raw[$property][$virtual] ?? null;
+    }
+
+    /**
      * Coerced values of the virtual fields sent for a find property, before the entity was loaded.
      *
      * Lets `null` sent on purpose be told apart from a value that loaded nothing.
@@ -94,7 +104,7 @@ class AbstractDto implements DtoInterface
      *
      * @return array<string, mixed>
      */
-    public function getRawCriteria(
+    public function getAllRaw(
         string $property
     ): array {
         return $this->_raw[$property] ?? [];
@@ -105,7 +115,7 @@ class AbstractDto implements DtoInterface
      *
      * @param array<string, mixed> $raw
      */
-    public function setRawCriteria(
+    public function setAllRaw(
         string $property,
         array $raw
     ): void {

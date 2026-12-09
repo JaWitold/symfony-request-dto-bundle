@@ -225,12 +225,12 @@ use DualMedia\DtoRequestBundle\Dto\Attribute\FindOneBy;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
-// input                     | $manager | getRawCriteria('manager') | result
-// --------------------------|----------|---------------------------|---------------------------
-// (no managerId)            | null     | []                        | valid, leave as is
-// ['managerId' => null]     | null     | ['id' => null]            | valid, unassign (no query)
-// ['managerId' => '42']     | User     | ['id' => '42']            | valid, assign
-// ['managerId' => '999']    | null     | ['id' => '999']           | violation at "managerId"
+// input                     | $manager | getAllRaw('manager') | result
+// --------------------------|----------|----------------------|---------------------------
+// (no managerId)            | null     | []                   | valid, leave as is
+// ['managerId' => null]     | null     | ['id' => null]       | valid, unassign (no query)
+// ['managerId' => '42']     | User     | ['id' => '42']       | valid, assign
+// ['managerId' => '999']    | null     | ['id' => '999']      | violation at "managerId"
 
 class AssignManagerDto extends AbstractDto
 {
@@ -240,7 +240,7 @@ class AssignManagerDto extends AbstractDto
         $dto = $context->getObject();
         assert($dto instanceof AbstractDto);
 
-        $raw = $dto->getRawCriteria('manager');
+        $raw = $dto->getAllRaw('manager');
 
         // a non-null value was sent, so the lookup ran, and it found nothing
         if (null === $value && array_any($raw, static fn (mixed $v): bool => null !== $v)) {
@@ -252,7 +252,7 @@ class AssignManagerDto extends AbstractDto
 }
 
 // in the controller
-if ([] !== $dto->getRawCriteria('manager')) {
+if ([] !== $dto->getAllRaw('manager')) {
     $team->setManager($dto->manager); // null here means "unassign", never "not found"
 }
 ```
@@ -262,8 +262,9 @@ For `#[FindOneBy]` with the default loader, no query runs when every criterion i
 (`Literal` / `Dynamic`), is still a criterion, `#[FindBy]` still filters by `IS NULL`, and a `#[WithObjectProvider]`
 loader is always called.
 
-`getRawCriteria()` is empty when one of the property's find inputs was missing or failed validation; no lookup runs
-then, which is why the checks above use it instead of `visited()`. A request that leaves an input out is otherwise
+`getAllRaw()` is keyed by `#[Field]` target (`id`, not `managerId`); `getRawVirtual('manager', 'id')` returns one
+value (`null` when not kept). `getAllRaw()` is empty when one of the property's find inputs was missing or failed
+validation; no lookup runs then, which is why the checks above use it instead of `visited()`. A request that leaves an input out is otherwise
 valid, with an empty property. To forbid that, put `Assert\NotNull` on each `#[Field]` that must always be sent;
 it rejects an explicit `null` for that field too, so leave it off a field that carries the "unassign" `null`.
 
@@ -282,8 +283,8 @@ public User|null $manager = null;
 Its violations are reported like any other on the property: at the first input field, or at the `#[WithErrorPath]`
 path, not at the field named by `virtual`.
 
-To answer with an action instead of a violation, pass a closure as `when`. It gets the property value and, if it
-declares a required second parameter, the same values as `getRawCriteria()`. This one fires when an id was sent but
+To answer with an action instead of a violation, pass a closure as `when`. It gets the property value and, as a second
+argument, `getAllRaw()` of the property (`[]` for non-find properties). This one fires when an id was sent but
 nothing was loaded; sending `null` does not trigger it:
 
 ```php

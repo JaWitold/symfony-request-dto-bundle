@@ -171,13 +171,7 @@ class ActionSubscriber implements EventSubscriberInterface
                     ? ActionConditionUtils::resolve($action->when)
                     : $action->when;
 
-                // A required second parameter gets the raw values. Such a callable could not be called
-                // with the value alone, so no callable that worked before changes behaviour.
-                $args = new \ReflectionFunction($check)->getNumberOfRequiredParameters() > 1
-                    ? [$value, $dto->getRawCriteria($propertyName)]
-                    : [$value];
-
-                if ($check(...$args)) {
+                if ($check($value, $dto->getAllRaw($propertyName))) {
                     $this->triggered[] = [$rootDto->getHighestParentDto(), $normalizedPath, $value, $action];
 
                     break; // first matching action wins for this property

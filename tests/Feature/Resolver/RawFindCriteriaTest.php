@@ -70,7 +70,7 @@ class RawFindCriteriaTest extends KernelTestCase
 
         static::assertTrue($dto->isValid());
         static::assertNull($dto->entity);
-        static::assertSame(['id' => null], $dto->getRawCriteria('entity'));
+        static::assertSame(['id' => null], $dto->getAllRaw('entity'));
     }
 
     public function testSentMissingIdIsInvalid(): void
@@ -79,7 +79,8 @@ class RawFindCriteriaTest extends KernelTestCase
 
         static::assertFalse($dto->isValid());
         static::assertNull($dto->entity);
-        static::assertSame(['id' => '999'], $dto->getRawCriteria('entity'));
+        static::assertSame(['id' => '999'], $dto->getAllRaw('entity'));
+        static::assertSame('999', $dto->getRawVirtual('entity', 'id'));
 
         $violations = $dto->getConstraintViolationList();
         static::assertCount(1, $violations);
@@ -102,7 +103,8 @@ class RawFindCriteriaTest extends KernelTestCase
         $dto = $this->resolver->resolve(NullableFindDto::class, new Request());
 
         static::assertTrue($dto->isValid());
-        static::assertSame([], $dto->getRawCriteria('entity'));
+        static::assertSame([], $dto->getAllRaw('entity'));
+        static::assertNull($dto->getRawVirtual('entity', 'id'));
     }
 
     public function testOnlyNullSentSkipsLookupInsteadOfMatchingNullColumn(): void
@@ -112,7 +114,7 @@ class RawFindCriteriaTest extends KernelTestCase
         $dto = $this->resolver->resolve(FindOneByNameDto::class, new Request(request: ['inputName' => null]));
 
         static::assertNull($dto->entity);
-        static::assertSame(['name' => null], $dto->getRawCriteria('entity'));
+        static::assertSame(['name' => null], $dto->getAllRaw('entity'));
     }
 
     public function testNullNextToAValueStaysACriterion(): void
@@ -125,7 +127,7 @@ class RawFindCriteriaTest extends KernelTestCase
         ]));
 
         static::assertSame($entity->getId(), $dto->entity?->getId());
-        static::assertSame(['id' => (string)$entity->getId(), 'name' => null], $dto->getRawCriteria('entity'));
+        static::assertSame(['id' => (string)$entity->getId(), 'name' => null], $dto->getAllRaw('entity'));
     }
 
     public function testNullNextToAFixedCriterionStaysACriterion(): void
@@ -149,7 +151,7 @@ class RawFindCriteriaTest extends KernelTestCase
         static::assertSame($unnamed->getId(), $dto->entities[0]->getId());
     }
 
-    public function testRawCriteriaStayEmptyWhenLookupDidNotRun(): void
+    public function testRawStaysEmptyWhenLookupDidNotRun(): void
     {
         $entity = $this->createEntity();
 
@@ -158,7 +160,7 @@ class RawFindCriteriaTest extends KernelTestCase
         ]));
 
         static::assertNull($dto->entity);
-        static::assertSame([], $dto->getRawCriteria('entity'));
+        static::assertSame([], $dto->getAllRaw('entity'));
     }
 
     public function testWhenVisitedVirtualValidatesOnlyWhenVirtualFieldSent(): void

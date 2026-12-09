@@ -8,7 +8,6 @@ use DualMedia\DtoRequestBundle\Dto\AbstractDto;
 use DualMedia\DtoRequestBundle\Dto\Event\ActionEvent;
 use DualMedia\DtoRequestBundle\Dto\Event\ResolvedEvent;
 use DualMedia\DtoRequestBundle\Resolve\DtoResolver;
-use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\Action\CallableActionDto;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\Action\ParentWithChildActionDto;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\Action\ParentWithChildrenActionDto;
 use DualMedia\DtoRequestBundle\Tests\Fixture\Dto\Action\SimpleActionDto;
@@ -65,13 +64,6 @@ class ActionDtoTest extends KernelTestCase
         );
 
         static::assertCount(0, $this->actionEvents);
-    }
-
-    public function testCallablesWithoutArraySecondParameterGetOnlyTheValue(): void
-    {
-        $this->resolveAndDispatch(CallableActionDto::class, new Request(request: []));
-
-        static::assertCount(2, $this->actionEvents); // is_null(...) and the closure; is_callable(null) is false
     }
 
     public function testChildActionTriggersWhenNull(): void

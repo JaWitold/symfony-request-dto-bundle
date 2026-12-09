@@ -19,7 +19,7 @@ class NullableFindDto extends AbstractDto
         $dto = $context->getObject();
         assert($dto instanceof AbstractDto);
 
-        $raw = $dto->getRawCriteria('entity');
+        $raw = $dto->getAllRaw('entity');
 
         if (null === $value && array_any($raw, static fn (mixed $v): bool => null !== $v)) {
             $context->buildViolation('Entity not found.')
